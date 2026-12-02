@@ -1,0 +1,2499 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>교사 루틴 & 주간 수업 진도 플래너</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', '"Inter"', 'sans-serif'],
+          },
+          colors: {
+            canvas: '#F6F7F9',
+            surface: '#FFFFFF',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* 기본 스크롤바 및 모바일 터치 최적화 */
+    body {
+      background-color: #F6F7F9;
+      color: #1E293B;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-indigo-100 selection:text-indigo-800">
+
+  <!-- 상단 헤더 & 데스크탑 내비게이션 -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- 브랜드 / 날짜 표시 -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+        </div>
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold text-slate-800 truncate">교사 루틴 & 진도 플래너</h1>
+            <span id="header-sync-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-500">
+              로컬 저장됨
+            </span>
+          </div>
+          <p id="header-date-text" class="text-xs text-slate-500 truncate">날짜 불러오는 중...</p>
+        </div>
+      </div>
+
+      <!-- 데스크탑 상단 탭 내비게이션 -->
+      <nav class="hidden md:flex items-center bg-slate-100/80 p-1 rounded-xl border border-slate-200/60" aria-label="주 메뉴">
+        <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium transition-all">
+          오늘 · 주간시간표
+        </button>
+        <button onclick="switchTab('classes')" data-tab="classes" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium transition-all">
+          학급별 진도 (17반)
+        </button>
+        <button onclick="switchTab('curriculum')" data-tab="curriculum" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium transition-all">
+          차시 일괄등록
+        </button>
+        <button onclick="switchTab('review')" data-tab="review" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium transition-all">
+          주간 회고
+        </button>
+        <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium transition-all">
+          구글시트 · 설정
+        </button>
+      </nav>
+
+      <!-- 빠른 동기화 버튼 (구글 시트 URL 연결 시 활성화) -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="quickSyncAction()" id="quick-sync-btn" title="구글 스프레드시트 동기화" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80 hover:bg-emerald-100 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span class="hidden sm:inline">시트 동기화</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 콘텐츠 컨테이너 -->
+  <main id="app-content" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-5 pb-28 md:pb-12">
+    <!-- 자바스크립트로 현재 활성 탭 렌더링 -->
+  </main>
+
+  <!-- 모바일 하단 고정 내비게이션 바 -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 px-1 py-1.5 shadow-lg" aria-label="모바일 하단 메뉴">
+    <div class="grid grid-cols-5 gap-1">
+      <button onclick="switchTab('dashboard')" data-mobile-tab="dashboard" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+        <span>오늘·시간표</span>
+      </button>
+      <button onclick="switchTab('classes')" data-mobile-tab="classes" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+        </svg>
+        <span>학급 진도</span>
+      </button>
+      <button onclick="switchTab('curriculum')" data-mobile-tab="curriculum" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+        </svg>
+        <span>차시 등록</span>
+      </button>
+      <button onclick="switchTab('review')" data-mobile-tab="review" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+        </svg>
+        <span>주간 회고</span>
+      </button>
+      <button onclick="switchTab('settings')" data-mobile-tab="settings" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span>시트·설정</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 범용 모달 컨테이너 -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div id="modal-box" class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-xl border border-slate-200 max-h-[90vh] flex flex-col overflow-hidden animate-fade-in">
+      <!-- 모달 내용이 동적으로 삽입됨 -->
+    </div>
+  </div>
+
+  <!-- 토스트 알림 컨테이너 -->
+  <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs w-full"></div>
+
+  <script>
+    /* ============================================================================
+       1. 상수 및 초기 상태 정의 (개인정보 없는 학급 단위 구조: 1학년 8반, 3학년 9반)
+       ============================================================================ */
+    const STORAGE_KEY = 'teacher_routine_planner_v1';
+    const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
+    const WEEKDAYS = [1, 2, 3, 4, 5]; // 월~금
+    const PERIODS = [1, 2, 3, 4, 5, 6, 7];
+
+    // 1학년 8개 반 + 3학년 9개 반 목록 생성
+    const ALL_CLASS_IDS = [
+      ...Array.from({ length: 8 }, (_, i) => `1-${i + 1}`),
+      ...Array.from({ length: 9 }, (_, i) => `3-${i + 1}`)
+    ];
+
+    function getLocalDateStr(date = new Date()) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDays(dateStr, days) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + days);
+      return getLocalDateStr(dt);
+    }
+
+    // 주어진 날짜가 속한 주의 월요일 날짜 반환
+    function getMondayOfWeek(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const day = dt.getDay(); // 0(일) ~ 6(토)
+      const diff = day === 0 ? -6 : 1 - day;
+      dt.setDate(dt.getDate() + diff);
+      return getLocalDateStr(dt);
+    }
+
+    function createInitialState() {
+      const todayStr = getLocalDateStr();
+      const classes = {};
+      ALL_CLASS_IDS.forEach(id => {
+        const [g, c] = id.split('-').map(Number);
+        classes[id] = {
+          grade: g,
+          classNum: c,
+          currentSession: g === 1 ? 2 : 3,
+          memo: ''
+        };
+      });
+      classes['1-1'].memo = '발표 참여도 높음. 활동지 여분 2장 챙기기';
+      classes['1-3'].currentSession = 1;
+      classes['1-3'].memo = '학교 행사로 지난 시간 결손 → 1차시부터 진행';
+      classes['3-3'].currentSession = 2;
+      classes['3-3'].memo = '진도 1차시 느림, 핵심 개념 위주 요약 필요';
+      classes['3-5'].memo = '모둠 토론 시 타이머 화면 띄우기';
+
+      return {
+        curriculum: {
+          grade1: [
+            { session: 1, title: '오리엔테이션 및 평가 기준 안내' },
+            { session: 2, title: '자기 이해와 나의 강점 탐색' },
+            { session: 3, title: '경청과 공감의 의사소통 실습' },
+            { session: 4, title: '갈등 해결과 평화적 대화법' },
+            { session: 5, title: '디지털 시민성과 미디어 리터러시' },
+            { session: 6, title: '모둠 프로젝트: 우리 반 약속 만들기' }
+          ],
+          grade3: [
+            { session: 1, title: '3학년 수업 안내 및 학습 목표 설정' },
+            { session: 2, title: '진로 탐색과 고교 학점제의 이해' },
+            { session: 3, title: '비판적 사고와 문제 해결 전략' },
+            { session: 4, title: '사회적 쟁점 탐구 및 자료 분석' },
+            { session: 5, title: '모둠별 찬반 토론 및 성찰' },
+            { session: 6, title: '포트폴리오 정리 및 중간 피드백' }
+          ]
+        },
+        classes,
+        // 기본 주간 시간표 ("요일-교시": "학급ID" 또는 null)
+        baseTimetable: {
+          '1-1': '1-1', '1-2': '1-2', '1-3': null,  '1-4': '3-1', '1-5': null,  '1-6': '3-2', '1-7': null,
+          '2-1': null,  '2-2': '1-3', '2-3': '1-4', '2-4': null,  '2-5': '3-3', '2-6': '3-4', '2-7': null,
+          '3-1': '1-5', '3-2': null,  '3-3': '1-6', '3-4': '3-5', '3-5': '3-6', '3-6': null,  '3-7': null,
+          '4-1': '1-7', '4-2': '1-8', '4-3': null,  '4-4': '3-7', '4-5': null,  '4-6': '3-8', '4-7': null,
+          '5-1': null,  '5-2': '3-9', '5-3': '1-1', '5-4': null,  '5-5': '3-1', '5-6': null,  '5-7': null
+        },
+        // 날짜·교시별 수업 상태 및 변경 로그 ("YYYY-MM-DD_교시": { status, overrideClassId, note, completedSession })
+        scheduleLogs: {},
+        morningBriefing: {
+          motto: '차분한 호흡으로 아이들의 눈을 맞추며 오늘 하루를 시작하자.',
+          dailyNotes: {
+            [todayStr]: '1교시 전 학습지 출력 확인 · 퇴근 전 내일 수업 자료 정리'
+          }
+        },
+        deadlines: [
+          {
+            id: 'dl-1',
+            title: '1·3학년 수행평가 채점 기준표 결재 상신',
+            dueDate: addDays(todayStr, 2),
+            category: '학교 업무',
+            completed: false
+          },
+          {
+            id: 'dl-2',
+            title: '학년부 교육과정 운영 협의록 제출',
+            dueDate: addDays(todayStr, 5),
+            category: '학교 업무',
+            completed: false
+          },
+          {
+            id: 'dl-3',
+            title: '건강검진 예약 확인 및 문진표 작성',
+            dueDate: addDays(todayStr, 6),
+            category: '개인 일정',
+            completed: false
+          }
+        ],
+        routines: [
+          { id: 'rt-1', title: '아침 조회 전 메신저 및 신규 공문 확인', category: 'school', days: [1, 2, 3, 4, 5] },
+          { id: 'rt-2', title: '오늘 들어갈 반 수업 활동지·교구 점검', category: 'school', days: [1, 2, 3, 4, 5] },
+          { id: 'rt-3', title: '퇴근 전 내일 시간표·진도 체크 및 책상 정리', category: 'school', days: [1, 2, 3, 4, 5] },
+          { id: 'rt-4', title: '다음 주 학습지 초안 제작 및 수업 연구', category: 'school', days: [3] },
+          { id: 'rt-5', title: '퇴근 후 40분 근력·유산소 운동', category: 'personal', days: [1, 3, 5] },
+          { id: 'rt-6', title: '잠들기 전 독서 20분 & 스트레칭', category: 'personal', days: [0, 1, 2, 3, 4, 5, 6] },
+          { id: 'rt-7', title: '주말 취미 생활 (산책 / 악기·독서)', category: 'personal', days: [0, 6] }
+        ],
+        routineLogs: {},
+        reviewQuestions: [
+          '이번 주 수업과 일상에서 가장 뿌듯했거나 잘 풀렸던 순간은?',
+          '수업 운영이나 학교 업무에서 아쉬웠던 점과 다음 주 개선할 부분은?',
+          '다음 주에 꼭 지키고 싶은 나만의 핵심 루틴 1가지는?'
+        ],
+        reviews: [],
+        settings: {
+          gasWebAppUrl: '',
+          lastSyncedAt: null
+        }
+      };
+    }
+
+    /* ============================================================================
+       2. 전역 UI 상태 및 저장소(localStorage) 관리
+       ============================================================================ */
+    let appState = loadState();
+    let currentTab = 'dashboard';
+    let weekOffset = 0; // 0: 이번 주, -1: 지난 주, 1: 다음 주
+    let mobileSelectedDay = (() => {
+      const d = new Date().getDay();
+      return d >= 1 && d <= 5 ? d : 1;
+    })();
+    let mobileShowFullGrid = false;
+    let classFilterGrade = 'all'; // 'all' | '1' | '3'
+    let curriculumGrade = 'grade1'; // 'grade1' | 'grade3'
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createInitialState();
+        const parsed = JSON.parse(raw);
+        const base = createInitialState();
+        return {
+          ...base,
+          ...parsed,
+          curriculum: { ...base.curriculum, ...(parsed.curriculum || {}) },
+          classes: { ...base.classes, ...(parsed.classes || {}) },
+          morningBriefing: { ...base.morningBriefing, ...(parsed.morningBriefing || {}) },
+          settings: { ...base.settings, ...(parsed.settings || {}) }
+        };
+      } catch (e) {
+        console.error('데이터 불러오기 오류:', e);
+        return createInitialState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        updateSyncBadge();
+      } catch (e) {
+        showToast('브라우저 저장 공간에 저장하지 못했습니다.', 'error');
+      }
+    }
+
+    function updateSyncBadge() {
+      const badge = document.getElementById('header-sync-badge');
+      if (!badge) return;
+      if (appState.settings.gasWebAppUrl) {
+        badge.textContent = appState.settings.lastSyncedAt
+          ? `시트 연결됨 (${appState.settings.lastSyncedAt})`
+          : '시트 URL 연결됨';
+        badge.className = 'hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/70';
+      } else {
+        badge.textContent = '로컬 저장 모드';
+        badge.className = 'hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-500';
+      }
+    }
+
+    /* ============================================================================
+       3. 핵심 알고리즘: 주간 시간표 차시 자동 계산 및 완료/변경 처리
+       ============================================================================ */
+    function getCurriculumTopic(classId, sessionNum) {
+      if (!classId || !sessionNum) return '';
+      const gradeKey = classId.startsWith('1-') ? 'grade1' : 'grade3';
+      const list = appState.curriculum[gradeKey] || [];
+      const found = list.find(item => Number(item.session) === Number(sessionNum));
+      return found ? found.title : '주제 미등록 (차시 등록 탭에서 추가)';
+    }
+
+    /**
+     * 특정 주(mondayStr 기준 월~금 1~7교시)의 모든 슬롯에 대해
+     * 실제 표시할 학급, 상태, 차시 번호, 주제를 시간순(월1 -> 금7)으로 계산합니다.
+     * - 완료된 슬롯: 기록된 completedSession 표시
+     * - 결손(cancelled) 슬롯: 진도 차감 없이 유지
+     * - 활성 슬롯(normal, makeup, swapped): 해당 반의 currentSession부터 순차 투영(N, N+1...)
+     */
+    function computeWeekGrid(mondayStr) {
+      const grid = {}; // key: `${day}-${period}`
+      const projectedOffset = {}; // classId -> 이번 주 내 미완료 활성 수업 누적 횟수
+
+      for (let dayIdx = 0; dayIdx < 5; dayIdx++) {
+        const day = dayIdx + 1; // 1(월) ~ 5(금)
+        const dateStr = addDays(mondayStr, dayIdx);
+
+        for (const period of PERIODS) {
+          const slotKey = `${day}-${period}`;
+          const logKey = `${dateStr}_${period}`;
+          const baseClassId = appState.baseTimetable[slotKey] || null;
+          const log = appState.scheduleLogs[logKey] || null;
+
+          let effectiveClassId = baseClassId;
+          let status = 'normal'; // 'normal' | 'completed' | 'cancelled' | 'makeup' | 'swapped'
+          let note = '';
+          let completedSession = null;
+
+          if (log) {
+            status = log.status || 'normal';
+            note = log.note || '';
+            completedSession = log.completedSession || null;
+            if (log.overrideClassId !== undefined) {
+              effectiveClassId = log.overrideClassId || null;
+            }
+          }
+
+          let assignedSession = null;
+          let topic = '';
+
+          if (effectiveClassId && appState.classes[effectiveClassId]) {
+            if (status === 'completed') {
+              assignedSession = completedSession || appState.classes[effectiveClassId].currentSession;
+              topic = getCurriculumTopic(effectiveClassId, assignedSession);
+            } else if (status === 'cancelled') {
+              // 결손 시 진도가 넘어가지 않고 현재 대기 차시만 참고용으로 표시
+              assignedSession = appState.classes[effectiveClassId].currentSession;
+              topic = getCurriculumTopic(effectiveClassId, assignedSession);
+            } else {
+              // normal, makeup, swapped -> 시간순 자동 차시 배정
+              const baseCurr = appState.classes[effectiveClassId].currentSession;
+              const offset = projectedOffset[effectiveClassId] || 0;
+              assignedSession = baseCurr + offset;
+              projectedOffset[effectiveClassId] = offset + 1;
+              topic = getCurriculumTopic(effectiveClassId, assignedSession);
+            }
+          }
+
+          grid[slotKey] = {
+            day,
+            period,
+            dateStr,
+            slotKey,
+            logKey,
+            baseClassId,
+            effectiveClassId,
+            status,
+            note,
+            assignedSession,
+            topic
+          };
+        }
+      }
+      return grid;
+    }
+
+    /**
+     * 수업 완료 체크 토글:
+     * 완료 체크 시 해당 학급의 currentSession이 +1 되어
+     * 이번 주 다음 수업 칸 또는 다음 주 시간표 칸에 자동으로 다음 차시(N+1)가 입력됨.
+     */
+    function toggleLessonComplete(dateStr, period, event) {
+      if (event) event.stopPropagation();
+
+      const mondayStr = getMondayOfWeek(dateStr);
+      const weekGrid = computeWeekGrid(mondayStr);
+      const dt = new Date(dateStr + 'T00:00:00');
+      const day = dt.getDay();
+      const cell = weekGrid[`${day}-${period}`];
+
+      if (!cell || !cell.effectiveClassId) return;
+      if (cell.status === 'cancelled') {
+        showToast('결손 처리된 수업은 완료 체크할 수 없습니다. 수업 상태를 먼저 변경해 주세요.', 'info');
+        return;
+      }
+
+      const classId = cell.effectiveClassId;
+      const cls = appState.classes[classId];
+      const logKey = `${dateStr}_${period}`;
+      const existingLog = appState.scheduleLogs[logKey] || {};
+
+      if (cell.status === 'completed') {
+        // 완료 해제: 차시 복원
+        const restoredSession = existingLog.completedSession || Math.max(1, cls.currentSession - 1);
+        cls.currentSession = restoredSession;
+
+        const restoredStatus = existingLog.overrideClassId !== undefined
+          ? (existingLog.prevStatus || 'swapped')
+          : 'normal';
+
+        if (restoredStatus === 'normal' && !existingLog.note && existingLog.overrideClassId === undefined) {
+          delete appState.scheduleLogs[logKey];
+        } else {
+          appState.scheduleLogs[logKey] = {
+            ...existingLog,
+            status: restoredStatus,
+            completedSession: null
+          };
+        }
+        saveState();
+        renderApp();
+        showToast(`${classId}반 ${restoredSession}차시 완료가 해제되었습니다.`, 'info');
+      } else {
+        // 완료 처리: 현재 예정된 차시를 기록하고, 학급 진도를 +1차시 자동 업데이트
+        const doneSession = cell.assignedSession;
+        appState.scheduleLogs[logKey] = {
+          ...existingLog,
+          prevStatus: cell.status !== 'completed' ? cell.status : 'normal',
+          status: 'completed',
+          completedSession: doneSession
+        };
+        cls.currentSession = doneSession + 1;
+
+        saveState();
+        renderApp();
+        const nextTopic = getCurriculumTopic(classId, cls.currentSession);
+        showToast(`✅ ${classId}반 ${doneSession}차시 완료! 다음 수업은 ${cls.currentSession}차시(${nextTopic})로 자동 설정되었습니다.`, 'success');
+      }
+    }
+
+    /* ============================================================================
+       4. 오늘의 통합 달성률, D-7 마감 일정, 요일별 루틴 계산
+       ============================================================================ */
+    function getTodayStats() {
+      const todayStr = getLocalDateStr();
+      const todayObj = new Date();
+      const dayOfWeek = todayObj.getDay(); // 0~6
+
+      // 1) 오늘 수업 진도
+      let lessonTotal = 0;
+      let lessonDone = 0;
+      if (dayOfWeek >= 1 && dayOfWeek <= 5) {
+        const mondayStr = getMondayOfWeek(todayStr);
+        const grid = computeWeekGrid(mondayStr);
+        for (const p of PERIODS) {
+          const cell = grid[`${dayOfWeek}-${p}`];
+          if (cell && cell.effectiveClassId && cell.status !== 'cancelled') {
+            lessonTotal++;
+            if (cell.status === 'completed') lessonDone++;
+          }
+        }
+      }
+
+      // 2) 오늘 요일에 해당하는 루틴 (학교 업무 + 개인 일상)
+      const todayRoutines = appState.routines.filter(r => Array.isArray(r.days) && r.days.includes(dayOfWeek));
+      const completedRoutineIds = appState.routineLogs[todayStr] || [];
+
+      const schoolRoutines = todayRoutines.filter(r => r.category === 'school');
+      const personalRoutines = todayRoutines.filter(r => r.category === 'personal');
+
+      const schoolDone = schoolRoutines.filter(r => completedRoutineIds.includes(r.id)).length;
+      const personalDone = personalRoutines.filter(r => completedRoutineIds.includes(r.id)).length;
+
+      const totalItems = lessonTotal + todayRoutines.length;
+      const doneItems = lessonDone + schoolDone + personalDone;
+      const percent = totalItems === 0 ? 0 : Math.round((doneItems / totalItems) * 100);
+
+      return {
+        todayStr,
+        dayOfWeek,
+        lessonTotal,
+        lessonDone,
+        schoolRoutines,
+        schoolDone,
+        personalRoutines,
+        personalDone,
+        completedRoutineIds,
+        totalItems,
+        doneItems,
+        percent
+      };
+    }
+
+    // D-7 이내 마감 일정 필터링 (미완료 항목 중 D-7 ~ D-Day 및 기한 경과 항목)
+    function getUpcomingDeadlines() {
+      const todayStr = getLocalDateStr();
+      const todayMs = new Date(todayStr + 'T00:00:00').getTime();
+      const dayMs = 24 * 60 * 60 * 1000;
+
+      return appState.deadlines
+        .map(dl => {
+          const targetMs = new Date(dl.dueDate + 'T00:00:00').getTime();
+          const diffDays = Math.round((targetMs - todayMs) / dayMs);
+          return { ...dl, diffDays };
+        })
+        .filter(dl => !dl.completed && dl.diffDays <= 7)
+        .sort((a, b) => a.diffDays - b.diffDays);
+    }
+
+    /* ============================================================================
+       5. 탭 전환 및 메인 렌더링 엔진
+       ============================================================================ */
+    function switchTab(tabName) {
+      currentTab = tabName;
+      renderApp();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderApp() {
+      // 헤더 날짜 업데이트
+      const now = new Date();
+      const dateHeader = `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 (${DAY_NAMES[now.getDay()]}요일)`;
+      document.getElementById('header-date-text').textContent = dateHeader;
+      updateSyncBadge();
+
+      // 데스크탑 & 모바일 내비게이션 활성 스타일 갱신
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === currentTab;
+        btn.className = active
+          ? 'nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold bg-white text-indigo-600 shadow-xs transition-all'
+          : 'nav-btn px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition-all';
+      });
+
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        const active = btn.dataset.mobileTab === currentTab;
+        btn.className = active
+          ? 'mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold text-indigo-600 bg-indigo-50/80 transition'
+          : 'mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium text-slate-500 hover:text-slate-800 transition';
+      });
+
+      const container = document.getElementById('app-content');
+      if (currentTab === 'dashboard') {
+        container.innerHTML = renderDashboardView();
+      } else if (currentTab === 'classes') {
+        container.innerHTML = renderClassesView();
+      } else if (currentTab === 'curriculum') {
+        container.innerHTML = renderCurriculumView();
+      } else if (currentTab === 'review') {
+        container.innerHTML = renderReviewView();
+      } else if (currentTab === 'settings') {
+        container.innerHTML = renderSettingsView();
+      }
+    }
+
+    /* ============================================================================
+       VIEW 1: 오늘의 대시보드 + 주간 시간표 그리드 (모닝 브리핑, D-7, 루틴, 달성률)
+       ============================================================================ */
+    function renderDashboardView() {
+      const stats = getTodayStats();
+      const upcomingDeadlines = getUpcomingDeadlines();
+      const isSunday = stats.dayOfWeek === 0;
+
+      // 주간 시간표 기준 날짜 계산
+      const baseMonday = getMondayOfWeek(stats.todayStr);
+      const targetMonday = addDays(baseMonday, weekOffset * 7);
+      const targetFriday = addDays(targetMonday, 4);
+      const weekGrid = computeWeekGrid(targetMonday);
+
+      const weekTitle = (() => {
+        const mDate = new Date(targetMonday + 'T00:00:00');
+        const fDate = new Date(targetFriday + 'T00:00:00');
+        const label = weekOffset === 0 ? '이번 주' : weekOffset === -1 ? '지난 주' : weekOffset === 1 ? '다음 주' : `${weekOffset > 0 ? '+' : ''}${weekOffset}주`;
+        return `${mDate.getMonth() + 1}/${mDate.getDate()}(월) ~ ${fDate.getMonth() + 1}/${fDate.getDate()}(금) · ${label}`;
+      })();
+
+      const todayMorningNote = appState.morningBriefing.dailyNotes[stats.todayStr] || '';
+
+      return `
+        <div class="space-y-6 animate-fade-in">
+          <!-- 일요일 저녁 주간 회고 자동 알림 배너 -->
+          ${isSunday ? `
+            <div class="bg-gradient-to-r from-amber-50 via-orange-50 to-amber-50 border border-amber-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+              <div class="flex items-start sm:items-center gap-3.5">
+                <div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-xl shrink-0">🌙</div>
+                <div>
+                  <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-200/70 text-amber-800 mb-1">일요일 주간 회고 알림</span>
+                  <h2 class="text-base font-bold text-slate-800">한 주를 마무리하는 저녁입니다. 이번 주 수업과 일상을 돌아볼까요?</h2>
+                  <p class="text-xs text-slate-600 mt-0.5">짧은 회고 기록이 다음 주 수업과 루틴의 방향을 선명하게 만들어 줍니다.</p>
+                </div>
+              </div>
+              <button onclick="switchTab('review')" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold shrink-0 transition shadow-xs">
+                주간 회고 작성하기 →
+              </button>
+            </div>
+          ` : ''}
+
+          <!-- 상단 3단 요약 그리드: 모닝 브리핑 / 오늘 통합 달성률 / D-7 마감 임박 일정 -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- 1. 모닝 브리핑 카드 (5 cols) -->
+            <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-3">
+                  <div class="flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-sm">☀️</span>
+                    <h2 class="text-sm font-bold text-slate-800">모닝 브리핑 & 오늘의 다짐</h2>
+                  </div>
+                  <button onclick="openMottoEditModal()" class="text-xs text-slate-400 hover:text-indigo-600 font-medium px-2 py-1 rounded-lg hover:bg-slate-50">
+                    다짐 수정
+                  </button>
+                </div>
+                <p class="text-sm font-medium text-slate-700 bg-slate-50/90 border border-slate-100 rounded-xl p-3 leading-relaxed">
+                  “${escapeHtml(appState.morningBriefing.motto)}”
+                </p>
+              </div>
+              <div class="mt-3 pt-3 border-t border-slate-100">
+                <label class="block text-[11px] font-semibold text-slate-400 mb-1">오늘 아침 핵심 할 일 메모</label>
+                <input
+                  type="text"
+                  value="${escapeHtml(todayMorningNote)}"
+                  onchange="updateDailyBriefingNote(this.value)"
+                  placeholder="예: 1교시 전 학습지 복사, 점심시간 동학년 협의"
+                  class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400"
+                />
+              </div>
+            </section>
+
+            <!-- 2. 오늘의 통합 달성률 카드 (3 cols) -->
+            <section class="lg:col-span-3 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-sm font-bold text-slate-800">오늘의 통합 달성률</span>
+                  <span class="text-2xl font-extrabold text-indigo-600">${stats.percent}%</span>
+                </div>
+                <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden mb-3">
+                  <div class="h-full bg-gradient-to-r from-indigo-500 to-teal-500 rounded-full transition-all duration-500" style="width: ${stats.percent}%"></div>
+                </div>
+                <p class="text-xs text-slate-500">전체 <strong class="text-slate-700">${stats.totalItems}개</strong> 중 <strong class="text-indigo-600">${stats.doneItems}개</strong> 완료</p>
+              </div>
+
+              <div class="grid grid-cols-3 gap-1.5 mt-4 pt-3 border-t border-slate-100 text-center">
+                <div class="bg-indigo-50/70 rounded-xl py-2 px-1">
+                  <div class="text-[11px] text-indigo-600 font-medium">수업</div>
+                  <div class="text-xs font-bold text-slate-800 mt-0.5">${stats.lessonDone}/${stats.lessonTotal}</div>
+                </div>
+                <div class="bg-slate-100/80 rounded-xl py-2 px-1">
+                  <div class="text-[11px] text-slate-600 font-medium">업무</div>
+                  <div class="text-xs font-bold text-slate-800 mt-0.5">${stats.schoolDone}/${stats.schoolRoutines.length}</div>
+                </div>
+                <div class="bg-teal-50/70 rounded-xl py-2 px-1">
+                  <div class="text-[11px] text-teal-700 font-medium">일상</div>
+                  <div class="text-xs font-bold text-slate-800 mt-0.5">${stats.personalDone}/${stats.personalRoutines.length}</div>
+                </div>
+              </div>
+            </section>
+
+            <!-- 3. D-7 마감 임박 일정 카드 (4 cols) -->
+            <section class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  <div class="flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-sm">⏰</span>
+                    <h2 class="text-sm font-bold text-slate-800">마감 임박 일정 (D-7 이내)</h2>
+                  </div>
+                  <button onclick="openDeadlineModal()" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 rounded-lg transition">
+                    + 일정 관리
+                  </button>
+                </div>
+
+                ${upcomingDeadlines.length === 0 ? `
+                  <div class="text-center py-6 bg-slate-50/70 rounded-xl border border-dashed border-slate-200">
+                    <p class="text-xs text-slate-500">7일 이내 마감 예정인 일정이 없습니다.</p>
+                  </div>
+                ` : `
+                  <ul class="space-y-2 max-h-36 overflow-y-auto pr-1">
+                    ${upcomingDeadlines.map(dl => {
+                      const dBadge = dl.diffDays < 0
+                        ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-100 text-rose-700 shrink-0">D+${Math.abs(dl.diffDays)}</span>`
+                        : dl.diffDays === 0
+                        ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-500 text-white shrink-0">D-Day</span>`
+                        : dl.diffDays <= 3
+                        ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800 shrink-0">D-${dl.diffDays}</span>`
+                        : `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 shrink-0">D-${dl.diffDays}</span>`;
+
+                      return `
+                        <li class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50/80 hover:bg-slate-100/80 border border-slate-100 transition">
+                          <button onclick="toggleDeadlineComplete('${dl.id}')" class="flex items-center gap-2.5 min-w-0 text-left flex-1">
+                            <span class="w-4 h-4 rounded border border-slate-300 bg-white flex items-center justify-center shrink-0 hover:border-indigo-500"></span>
+                            <span class="text-xs font-medium text-slate-700 truncate">${escapeHtml(dl.title)}</span>
+                          </button>
+                          ${dBadge}
+                        </li>
+                      `;
+                    }).join('')}
+                  </ul>
+                `}
+              </div>
+              <div class="mt-3 pt-2 border-t border-slate-100 flex justify-between items-center text-[11px] text-slate-400">
+                <span>전체 등록 일정 ${appState.deadlines.filter(d => !d.completed).length}건</span>
+                <button onclick="openDeadlineModal()" class="hover:text-slate-600 underline">전체 보기 / 추가</button>
+              </div>
+            </section>
+          </div>
+
+          <!-- 핵심 섹션: 주간 시간표 기반 수업 진도 현황 (월~금 1~7교시) -->
+          <section class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-6 shadow-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h2 class="text-base sm:text-lg font-bold text-slate-800">주간 수업 시간표 & 자동 진도 현황</h2>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700">완료 체크 시 다음 차시 자동 반영</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">체크박스를 누르면 수업이 완료되고 다음 시간표에 차시가 자동 입력됩니다. 칸을 누르면 보강·교체·결손을 반영할 수 있습니다.</p>
+              </div>
+
+              <!-- 주차 이동 컨트롤 & 기본 시간표 설정 -->
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="inline-flex items-center bg-slate-100 rounded-xl p-1 border border-slate-200/70">
+                  <button onclick="changeWeek(-1)" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-white transition" title="이전 주">◀</button>
+                  <button onclick="resetWeek()" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-800 hover:bg-white transition">${weekTitle}</button>
+                  <button onclick="changeWeek(1)" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-white transition" title="다음 주">▶</button>
+                </div>
+                <button onclick="openBaseTimetableModal()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-white hover:bg-slate-700 transition">
+                  기본 시간표 설정
+                </button>
+              </div>
+            </div>
+
+            <!-- 모바일 전용: 요일 선택 탭 & 전체 표 보기 전환 -->
+            <div class="md:hidden mb-4">
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <div class="grid grid-cols-5 gap-1.5 flex-1 bg-slate-100 p-1 rounded-xl">
+                  ${WEEKDAYS.map(d => {
+                    const dStr = addDays(targetMonday, d - 1);
+                    const isToday = dStr === stats.todayStr;
+                    const active = !mobileShowFullGrid && mobileSelectedDay === d;
+                    return `
+                      <button onclick="selectMobileDay(${d})" class="py-2 rounded-lg text-xs font-bold transition relative ${
+                        active ? 'bg-white text-indigo-600 shadow-xs' : 'text-slate-600'
+                      }">
+                        ${DAY_NAMES[d]}
+                        ${isToday ? '<span class="block text-[9px] text-indigo-500 font-semibold">오늘</span>' : `<span class="block text-[9px] text-slate-400 font-normal">${dStr.slice(5)}</span>`}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+                <button onclick="toggleMobileGridMode()" class="px-2.5 py-2.5 rounded-xl text-[11px] font-semibold border ${
+                  mobileShowFullGrid ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'
+                }">
+                  ${mobileShowFullGrid ? '요일별 보기' : '전체 표'}
+                </button>
+              </div>
+
+              <!-- 모바일 요일별 카드 리스트 (기본) -->
+              ${!mobileShowFullGrid ? renderMobileDayCards(weekGrid, mobileSelectedDay, stats.todayStr) : ''}
+            </div>
+
+            <!-- 데스크탑 전체 그리드 (및 모바일 '전체 표' 선택 시 표시) -->
+            <div class="${mobileShowFullGrid ? 'block' : 'hidden md:block'} overflow-x-auto">
+              <table class="w-full min-w-[780px] border-collapse table-fixed">
+                <thead>
+                  <tr>
+                    <th class="w-16 py-2.5 px-2 text-center text-xs font-bold text-slate-500 bg-slate-50 rounded-tl-xl border border-slate-200/80">교시</th>
+                    ${WEEKDAYS.map((d, idx) => {
+                      const dStr = addDays(targetMonday, idx);
+                      const isToday = dStr === stats.todayStr;
+                      return `
+                        <th class="py-2.5 px-3 text-center border border-slate-200/80 ${idx === 4 ? 'rounded-tr-xl' : ''} ${
+                          isToday ? 'bg-indigo-50/90 text-indigo-700' : 'bg-slate-50 text-slate-700'
+                        }">
+                          <div class="flex items-center justify-center gap-1.5">
+                            <span class="text-sm font-bold">${DAY_NAMES[d]}요일</span>
+                            <span class="text-xs font-normal ${isToday ? 'text-indigo-600 font-semibold' : 'text-slate-400'}">${dStr.slice(5)}</span>
+                            ${isToday ? '<span class="px-1.5 py-0.2 rounded bg-indigo-600 text-white text-[10px] font-bold">TODAY</span>' : ''}
+                          </div>
+                        </th>
+                      `;
+                    }).join('')}
+                  </tr>
+                </thead>
+                <tbody>
+                  ${PERIODS.map(period => `
+                    <tr>
+                      <td class="py-3 px-2 text-center text-xs font-bold text-slate-500 bg-slate-50/60 border border-slate-200/80">
+                        ${period}교시
+                      </td>
+                      ${WEEKDAYS.map(day => {
+                        const cell = weekGrid[`${day}-${period}`];
+                        const isToday = cell.dateStr === stats.todayStr;
+                        return renderTimetableCellTd(cell, isToday);
+                      }).join('')}
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- 하단 2단 그리드: 오늘의 학교 업무 루틴 & 개인 일상 루틴 -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- 학교 업무 루틴 -->
+            <section class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+              <div class="flex items-center justify-between mb-3.5">
+                <div class="flex items-center gap-2">
+                  <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-base">🏫</span>
+                  <div>
+                    <h2 class="text-sm font-bold text-slate-800">오늘의 학교 업무 루틴 (${DAY_NAMES[stats.dayOfWeek]}요일)</h2>
+                    <p class="text-[11px] text-slate-400">오늘 요일에 설정된 업무 루틴이 자동 표시됩니다</p>
+                  </div>
+                </div>
+                <button onclick="openRoutineModal('school')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">
+                  + 루틴 관리
+                </button>
+              </div>
+              ${renderRoutineChecklist(stats.schoolRoutines, stats.completedRoutineIds, 'indigo')}
+            </section>
+
+            <!-- 개인 일상 루틴 -->
+            <section class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+              <div class="flex items-center justify-between mb-3.5">
+                <div class="flex items-center gap-2">
+                  <span class="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center text-base">🌿</span>
+                  <div>
+                    <h2 class="text-sm font-bold text-slate-800">오늘의 개인 일상 루틴 (운동·취미)</h2>
+                    <p class="text-[11px] text-slate-400">퇴근 후와 주말의 건강한 루틴을 체크하세요</p>
+                  </div>
+                </div>
+                <button onclick="openRoutineModal('personal')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-teal-50 text-teal-700 hover:bg-teal-100 transition">
+                  + 루틴 관리
+                </button>
+              </div>
+              ${renderRoutineChecklist(stats.personalRoutines, stats.completedRoutineIds, 'teal')}
+            </section>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTimetableCellTd(cell, isToday) {
+      if (!cell.effectiveClassId) {
+        return `
+          <td onclick="openSlotEditModal('${cell.dateStr}', ${cell.period})" class="p-2 border border-slate-200/80 align-top h-24 cursor-pointer transition hover:bg-slate-50 ${
+            isToday ? 'bg-indigo-50/20' : 'bg-white'
+          }">
+            <div class="h-full flex flex-col items-center justify-center text-center opacity-40 hover:opacity-90 transition">
+              <span class="text-[11px] text-slate-400">${cell.status === 'cancelled' ? '결손/공강' : '공강 · 업무'}</span>
+              ${cell.note ? `<span class="text-[10px] text-rose-500 font-medium mt-0.5 line-clamp-1">${escapeHtml(cell.note)}</span>` : '<span class="text-[10px] text-slate-400 mt-0.5">+ 보강/변경</span>'}
+            </div>
+          </td>
+        `;
+      }
+
+      const isGrade1 = cell.effectiveClassId.startsWith('1-');
+      const isCompleted = cell.status === 'completed';
+      const isCancelled = cell.status === 'cancelled';
+
+      const cardStyle = isCancelled
+        ? 'bg-rose-50/60 border-rose-200/80 opacity-80'
+        : isCompleted
+        ? 'bg-emerald-50/70 border-emerald-200'
+        : isGrade1
+        ? 'bg-indigo-50/50 border-indigo-200/70 hover:border-indigo-400'
+        : 'bg-teal-50/50 border-teal-200/70 hover:border-teal-400';
+
+      const badgeStyle = isGrade1
+        ? 'bg-indigo-100 text-indigo-800'
+        : 'bg-teal-100 text-teal-800';
+
+      const statusTag = cell.status === 'makeup'
+        ? '<span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-100 text-amber-800">보강</span>'
+        : cell.status === 'swapped'
+        ? '<span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-purple-100 text-purple-800">교체</span>'
+        : cell.status === 'cancelled'
+        ? '<span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-rose-100 text-rose-700">결손</span>'
+        : '';
+
+      return `
+        <td class="p-1.5 border border-slate-200/80 align-top h-24 ${isToday ? 'bg-indigo-50/20' : 'bg-white'}">
+          <div onclick="openSlotEditModal('${cell.dateStr}', ${cell.period})" class="h-full rounded-xl border p-2 flex flex-col justify-between cursor-pointer transition ${cardStyle}">
+            <div class="flex items-center justify-between gap-1">
+              <div class="flex items-center gap-1 flex-wrap">
+                <span class="px-2 py-0.5 rounded-md text-xs font-extrabold ${badgeStyle}">${cell.effectiveClassId}반</span>
+                ${statusTag}
+              </div>
+
+              ${!isCancelled ? `
+                <button
+                  type="button"
+                  onclick="toggleLessonComplete('${cell.dateStr}', ${cell.period}, event)"
+                  title="${isCompleted ? '완료 해제' : '수업 완료 체크'}"
+                  class="w-6 h-6 rounded-lg flex items-center justify-center border transition shrink-0 ${
+                    isCompleted
+                      ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs'
+                      : 'bg-white border-slate-300 text-transparent hover:border-indigo-500'
+                  }"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </button>
+              ` : ''}
+            </div>
+
+            <div class="mt-1.5">
+              <div class="text-[11px] font-bold ${isCancelled ? 'line-through text-slate-400' : isCompleted ? 'text-emerald-800' : 'text-slate-800'}">
+                ${cell.assignedSession}차시
+              </div>
+              <p class="text-[11px] leading-snug line-clamp-2 ${isCancelled ? 'text-rose-600' : isCompleted ? 'text-emerald-700/90' : 'text-slate-600'}">
+                ${isCancelled && cell.note ? escapeHtml(cell.note) : escapeHtml(cell.topic)}
+              </p>
+              ${!isCancelled && cell.note ? `<p class="text-[10px] text-amber-700 font-medium mt-0.5 truncate">※ ${escapeHtml(cell.note)}</p>` : ''}
+            </div>
+          </div>
+        </td>
+      `;
+    }
+
+    function renderMobileDayCards(weekGrid, day, todayStr) {
+      return `
+        <div class="space-y-2.5">
+          ${PERIODS.map(period => {
+            const cell = weekGrid[`${day}-${period}`];
+            if (!cell.effectiveClassId) {
+              return `
+                <div onclick="openSlotEditModal('${cell.dateStr}', ${period})" class="flex items-center justify-between px-4 py-3 rounded-xl bg-slate-50 border border-slate-200/70 text-slate-400 active:bg-slate-100">
+                  <div class="flex items-center gap-3">
+                    <span class="text-xs font-bold w-11 text-slate-500">${period}교시</span>
+                    <span class="text-xs">${cell.note ? escapeHtml(cell.note) : '공강 · 업무 시간'}</span>
+                  </div>
+                  <span class="text-[11px] text-indigo-500 font-medium">+ 변경</span>
+                </div>
+              `;
+            }
+
+            const isGrade1 = cell.effectiveClassId.startsWith('1-');
+            const isCompleted = cell.status === 'completed';
+            const isCancelled = cell.status === 'cancelled';
+
+            return `
+              <div onclick="openSlotEditModal('${cell.dateStr}', ${period})" class="p-3.5 rounded-2xl border transition flex items-center justify-between gap-3 ${
+                isCancelled
+                  ? 'bg-rose-50/60 border-rose-200'
+                  : isCompleted
+                  ? 'bg-emerald-50/70 border-emerald-200'
+                  : 'bg-white border-slate-200 shadow-2xs'
+              }">
+                <div class="flex items-start gap-3 min-w-0">
+                  <div class="text-center shrink-0 pt-0.5">
+                    <div class="text-xs font-bold text-slate-500">${period}교시</div>
+                    <span class="inline-block mt-1 px-2 py-0.5 rounded-md text-xs font-extrabold ${
+                      isGrade1 ? 'bg-indigo-100 text-indigo-800' : 'bg-teal-100 text-teal-800'
+                    }">${cell.effectiveClassId}반</span>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-sm font-bold ${isCancelled ? 'line-through text-slate-400' : 'text-slate-800'}">
+                        ${cell.assignedSession}차시
+                      </span>
+                      ${cell.status === 'makeup' ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">보강</span>' : ''}
+                      ${cell.status === 'swapped' ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-800">교체</span>' : ''}
+                      ${isCancelled ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-700">결손</span>' : ''}
+                    </div>
+                    <p class="text-xs text-slate-600 mt-0.5 line-clamp-2">${escapeHtml(cell.topic)}</p>
+                    ${cell.note ? `<p class="text-[11px] text-amber-700 font-medium mt-1">※ ${escapeHtml(cell.note)}</p>` : ''}
+                  </div>
+                </div>
+
+                ${!isCancelled ? `
+                  <button
+                    type="button"
+                    onclick="toggleLessonComplete('${cell.dateStr}', ${period}, event)"
+                    class="w-10 h-10 rounded-xl flex items-center justify-center border-2 transition shrink-0 ${
+                      isCompleted
+                        ? 'bg-emerald-600 border-emerald-600 text-white'
+                        : 'bg-slate-50 border-slate-300 text-transparent'
+                    }"
+                  >
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                  </button>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderRoutineChecklist(routines, completedIds, colorTone) {
+      if (routines.length === 0) {
+        return `
+          <div class="text-center py-6 bg-slate-50/70 rounded-xl border border-dashed border-slate-200">
+            <p class="text-xs text-slate-500">오늘 요일에 예정된 루틴이 없습니다.</p>
+          </div>
+        `;
+      }
+
+      const activeBg = colorTone === 'indigo' ? 'bg-indigo-600 border-indigo-600' : 'bg-teal-600 border-teal-600';
+
+      return `
+        <ul class="space-y-2">
+          ${routines.map(rt => {
+            const checked = completedIds.includes(rt.id);
+            const dayBadges = rt.days.length === 7
+              ? '매일'
+              : rt.days.map(d => DAY_NAMES[d]).join('·');
+            return `
+              <li>
+                <button
+                  onclick="toggleRoutineComplete('${rt.id}')"
+                  class="w-full flex items-center justify-between gap-3 p-3 rounded-xl border text-left transition ${
+                    checked
+                      ? 'bg-slate-50/90 border-slate-200/70 text-slate-400'
+                      : 'bg-white border-slate-200 hover:border-slate-300 text-slate-800'
+                  }"
+                >
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-5 h-5 rounded-lg border flex items-center justify-center shrink-0 transition ${
+                      checked ? `${activeBg} text-white` : 'border-slate-300 bg-white text-transparent'
+                    }">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                      </svg>
+                    </span>
+                    <span class="text-xs sm:text-sm font-medium truncate ${checked ? 'line-through' : ''}">${escapeHtml(rt.title)}</span>
+                  </div>
+                  <span class="text-[10px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 shrink-0">${dayBadges}</span>
+                </button>
+              </li>
+            `;
+          }).join('')}
+        </ul>
+      `;
+    }
+
+    /* ============================================================================
+       VIEW 2: 학급별 진도 및 메모 관리 (1학년 8개 반 / 3학년 9개 반 = 총 17개 반)
+       ============================================================================ */
+    function renderClassesView() {
+      const filteredIds = ALL_CLASS_IDS.filter(id => {
+        if (classFilterGrade === '1') return id.startsWith('1-');
+        if (classFilterGrade === '3') return id.startsWith('3-');
+        return true;
+      });
+
+      const g1Total = appState.curriculum.grade1.length || 1;
+      const g3Total = appState.curriculum.grade3.length || 1;
+
+      return `
+        <div class="space-y-5 animate-fade-in">
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-lg font-bold text-slate-800">학급별 수업 진도 & 참고 메모 (총 17개 반)</h2>
+              <p class="text-xs text-slate-500 mt-0.5">1학년 8개 반과 3학년 9개 반의 현재 예정 차시와 반별 특이사항(분위기·준비물 등)을 한눈에 관리합니다.</p>
+            </div>
+
+            <!-- 학년 필터 버튼 -->
+            <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200/70 self-start">
+              <button onclick="setClassFilter('all')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${
+                classFilterGrade === 'all' ? 'bg-white text-slate-800 shadow-xs' : 'text-slate-500'
+              }">전체 (17반)</button>
+              <button onclick="setClassFilter('1')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${
+                classFilterGrade === '1' ? 'bg-white text-indigo-600 shadow-xs' : 'text-slate-500'
+              }">1학년 (8반)</button>
+              <button onclick="setClassFilter('3')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${
+                classFilterGrade === '3' ? 'bg-white text-teal-600 shadow-xs' : 'text-slate-500'
+              }">3학년 (9반)</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${filteredIds.map(classId => {
+              const cls = appState.classes[classId];
+              const isGrade1 = cls.grade === 1;
+              const maxSessions = isGrade1 ? g1Total : g3Total;
+              const completedCount = Math.max(0, cls.currentSession - 1);
+              const pct = Math.min(100, Math.round((completedCount / maxSessions) * 100));
+              const currentTopic = getCurriculumTopic(classId, cls.currentSession);
+
+              return `
+                <article class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs flex flex-col justify-between">
+                  <div>
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                      <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-1 rounded-xl text-sm font-extrabold ${
+                          isGrade1 ? 'bg-indigo-50 text-indigo-700 border border-indigo-100' : 'bg-teal-50 text-teal-700 border border-teal-100'
+                        }">${classId}반</span>
+                        <span class="text-xs font-semibold text-slate-500">완료 ${completedCount} / ${maxSessions}차시</span>
+                      </div>
+
+                      <!-- 수동 차시 미세 조정 버튼 -->
+                      <div class="inline-flex items-center gap-1 bg-slate-100 rounded-lg p-0.5">
+                        <button onclick="adjustClassSession('${classId}', -1)" title="이전 차시로 되돌리기" class="w-7 h-7 rounded-md bg-white text-slate-600 hover:text-slate-900 font-bold text-xs shadow-2xs">-</button>
+                        <span class="px-2 text-xs font-bold text-slate-700">${cls.currentSession}차시</span>
+                        <button onclick="adjustClassSession('${classId}', 1)" title="다음 차시로 넘기기" class="w-7 h-7 rounded-md bg-white text-slate-600 hover:text-slate-900 font-bold text-xs shadow-2xs">+</button>
+                      </div>
+                    </div>
+
+                    <!-- 진도 프로그레스 바 -->
+                    <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-3">
+                      <div class="h-full rounded-full transition-all ${isGrade1 ? 'bg-indigo-500' : 'bg-teal-500'}" style="width: ${pct}%"></div>
+                    </div>
+
+                    <!-- 다음 예정 수업 표시 -->
+                    <div class="p-3 rounded-xl ${isGrade1 ? 'bg-indigo-50/50' : 'bg-teal-50/50'} border border-slate-100 mb-3">
+                      <div class="text-[11px] font-bold ${isGrade1 ? 'text-indigo-600' : 'text-teal-700'}">다음 예정 수업 · ${cls.currentSession}차시</div>
+                      <p class="text-xs sm:text-sm font-semibold text-slate-800 mt-0.5">${escapeHtml(currentTopic)}</p>
+                    </div>
+                  </div>
+
+                  <!-- 반별 참고 사항 메모 (개인정보 입력 금지 안내) -->
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-400 mb-1">반별 수업 메모 (분위기·준비물·전달사항)</label>
+                    <textarea
+                      rows="2"
+                      onchange="updateClassMemo('${classId}', this.value)"
+                      placeholder="예: 활동지 여분 챙기기, 모둠 시간 5분 더 배분 (개인정보 입력 금지)"
+                      class="w-full text-xs bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400 resize-none"
+                    >${escapeHtml(cls.memo || '')}</textarea>
+                  </div>
+                </article>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    /* ============================================================================
+       VIEW 3: 학년별 차시 일괄 등록 및 편집 (1학년 공통 / 3학년 공통)
+       ============================================================================ */
+    function renderCurriculumView() {
+      const list = appState.curriculum[curriculumGrade] || [];
+      const isGrade1 = curriculumGrade === 'grade1';
+
+      return `
+        <div class="space-y-5 animate-fade-in">
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-lg font-bold text-slate-800">학년별 수업 차시 계획표 & 일괄 등록</h2>
+              <p class="text-xs text-slate-500 mt-0.5">엑셀이나 한글 문서에서 복사한 수업 주제 목록을 붙여넣으면 1차시(주제) 형태로 자동 등록됩니다.</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200/70">
+                <button onclick="setCurriculumGrade('grade1')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${
+                  isGrade1 ? 'bg-white text-indigo-600 shadow-xs' : 'text-slate-500'
+                }">1학년 공통 계획 (${appState.curriculum.grade1.length}차시)</button>
+                <button onclick="setCurriculumGrade('grade3')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${
+                  !isGrade1 ? 'bg-white text-teal-600 shadow-xs' : 'text-slate-500'
+                }">3학년 공통 계획 (${appState.curriculum.grade3.length}차시)</button>
+              </div>
+
+              <button onclick="openBulkCurriculumModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition">
+                📋 여러 줄 일괄 붙여넣기
+              </button>
+            </div>
+          </div>
+
+          <!-- 차시 목록 카드 -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-sm font-bold text-slate-800">
+                ${isGrade1 ? '1학년 (1~8반 공통)' : '3학년 (1~9반 공통)'} 등록된 차시 목록
+              </h3>
+              <button onclick="addSingleSession()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                + 1개 차시 추가
+              </button>
+            </div>
+
+            ${list.length === 0 ? `
+              <div class="text-center py-10 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                <p class="text-sm text-slate-500 mb-2">아직 등록된 차시가 없습니다.</p>
+                <button onclick="openBulkCurriculumModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white">수업 주제 일괄 등록하기</button>
+              </div>
+            ` : `
+              <div class="space-y-2">
+                ${list.map((item, idx) => `
+                  <div class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50/80 border border-slate-200/70">
+                    <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold shrink-0 ${
+                      isGrade1 ? 'bg-indigo-100 text-indigo-800' : 'bg-teal-100 text-teal-800'
+                    }">${item.session}차시</span>
+                    <input
+                      type="text"
+                      value="${escapeHtml(item.title)}"
+                      onchange="updateSessionTitle(${idx}, this.value)"
+                      class="flex-1 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-slate-800 focus:outline-none focus:border-indigo-400"
+                    />
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button onclick="moveSession(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 disabled:opacity-30" title="위로">↑</button>
+                      <button onclick="moveSession(${idx}, 1)" ${idx === list.length - 1 ? 'disabled' : ''} class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 disabled:opacity-30" title="아래로">↓</button>
+                      <button onclick="deleteSession(${idx})" class="p-1.5 rounded-lg text-rose-400 hover:text-rose-600" title="삭제">✕</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    /* ============================================================================
+       VIEW 4: 일요일 저녁 주간 회고 (Weekly Review)
+       ============================================================================ */
+    function renderReviewView() {
+      const stats = getTodayStats();
+      const todayStr = getLocalDateStr();
+      const mondayStr = getMondayOfWeek(todayStr);
+
+      // 이번 주 완료 수업 수 계산
+      const weekGrid = computeWeekGrid(mondayStr);
+      const completedLessonsThisWeek = Object.values(weekGrid).filter(c => c.status === 'completed').length;
+
+      return `
+        <div class="space-y-6 animate-fade-in">
+          <!-- 주간 회고 작성 폼 -->
+          <section class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-100">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xl">🌙</span>
+                  <h2 class="text-lg font-bold text-slate-800">주간 회고 (Weekly Review)</h2>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">매주 일요일 저녁, 한 주 동안의 수업과 루틴을 돌아보며 다음 주를 준비합니다.</p>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <span class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-700">
+                  이번 주 완료 수업 ${completedLessonsThisWeek}시간 · 오늘 달성률 ${stats.percent}%
+                </span>
+                <button onclick="openReviewQuestionsModal()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                  질문 편집
+                </button>
+              </div>
+            </div>
+
+            <form onsubmit="submitWeeklyReview(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">회고 주차 제목</label>
+                <input
+                  type="text"
+                  id="review-week-label"
+                  value="${getDefaultWeekLabel()}"
+                  required
+                  class="w-full sm:w-80 text-sm bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-slate-800 focus:outline-none focus:border-indigo-400"
+                />
+              </div>
+
+              ${appState.reviewQuestions.map((q, idx) => `
+                <div>
+                  <label class="block text-xs sm:text-sm font-bold text-slate-700 mb-1.5">Q${idx + 1}. ${escapeHtml(q)}</label>
+                  <textarea
+                    id="review-answer-${idx}"
+                    rows="3"
+                    placeholder="편안한 마음으로 이번 주를 기록해 보세요..."
+                    class="w-full text-sm bg-slate-50/80 border border-slate-200 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400"
+                  ></textarea>
+                </div>
+              `).join('')}
+
+              <div class="flex justify-end pt-2">
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-xs transition">
+                  이번 주 회고 저장하기
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <!-- 지난 주간 회고 아카이브 -->
+          <section class="space-y-3">
+            <h3 class="text-sm font-bold text-slate-700 px-1">지난 주간 회고 기록 (${appState.reviews.length}건)</h3>
+            ${appState.reviews.length === 0 ? `
+              <div class="bg-white rounded-2xl border border-dashed border-slate-200 p-8 text-center">
+                <p class="text-xs text-slate-500">아직 저장된 주간 회고가 없습니다. 첫 회고를 남겨보세요!</p>
+              </div>
+            ` : appState.reviews.map(rev => `
+              <article class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+                <div class="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-slate-100">
+                  <div>
+                    <span class="text-sm font-bold text-slate-800">${escapeHtml(rev.weekLabel)}</span>
+                    <span class="text-xs text-slate-400 ml-2">${rev.date} 작성</span>
+                  </div>
+                  <button onclick="deleteReview('${rev.id}')" class="text-xs text-slate-400 hover:text-rose-600 px-2 py-1">삭제</button>
+                </div>
+                <div class="space-y-3">
+                  ${rev.entries.map((entry, i) => `
+                    <div>
+                      <div class="text-xs font-bold text-indigo-700">Q${i + 1}. ${escapeHtml(entry.question)}</div>
+                      <p class="text-xs sm:text-sm text-slate-700 mt-1 whitespace-pre-line bg-slate-50 rounded-xl p-3">${escapeHtml(entry.answer || '(미작성)')}</p>
+                    </div>
+                  `).join('')}
+                </div>
+              </article>
+            `).join('')}
+          </section>
+        </div>
+      `;
+    }
+
+    /* ============================================================================
+       VIEW 5: 구글 스프레드시트 간편 동기화 & 백업 설정
+       ============================================================================ */
+    function renderSettingsView() {
+      const gasCode = getGoogleAppsScriptCode();
+
+      return `
+        <div class="space-y-6 animate-fade-in">
+          <!-- 1. 구글 스프레드시트 웹 앱 URL 연동 -->
+          <section class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs">
+            <div class="flex items-center gap-2.5 mb-2">
+              <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">📊</span>
+              <div>
+                <h2 class="text-base sm:text-lg font-bold text-slate-800">구글 스프레드시트 간편 동기화 (API 키·토큰 없음)</h2>
+                <p class="text-xs text-slate-500">웹 앱 URL 하나만 입력하면 스마트폰과 데스크탑 간 데이터를 스프레드시트로 주고받을 수 있습니다.</p>
+              </div>
+            </div>
+
+            <div class="mt-4 space-y-3">
+              <label class="block text-xs font-bold text-slate-700">Google Apps Script 웹 앱 URL</label>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="url"
+                  id="gas-url-input"
+                  value="${escapeHtml(appState.settings.gasWebAppUrl || '')}"
+                  placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+                  class="flex-1 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-800 focus:outline-none focus:border-emerald-500"
+                />
+                <button onclick="saveGasUrl()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold shrink-0 transition">
+                  URL 저장
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                <button onclick="pushToGoogleSheets()" class="flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition">
+                  <span>☁️ 스프레드시트로 내보내기 (저장/Push)</span>
+                </button>
+                <button onclick="pullFromGoogleSheets()" class="flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs transition">
+                  <span>📥 스프레드시트에서 불러오기 (동기화/Pull)</span>
+                </button>
+              </div>
+
+              ${appState.settings.lastSyncedAt ? `
+                <p class="text-xs text-emerald-700 font-medium">✓ 마지막 동기화 시각: ${appState.settings.lastSyncedAt}</p>
+              ` : ''}
+            </div>
+          </section>
+
+          <!-- 2. Google Apps Script (Code.gs) 및 초간단 배포 가이드 -->
+          <section class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm sm:text-base font-bold text-slate-800">연동용 Google Apps Script (Code.gs) 및 3분 설정법</h3>
+                <p class="text-xs text-slate-500 mt-0.5">시트에 전체 백업 데이터와 함께 '학급별_진도현황', '주간회고_기록' 표도 자동으로 정리됩니다.</p>
+              </div>
+              <button onclick="copyGasScript()" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold shrink-0 transition">
+                📋 Code.gs 전체 코드 복사
+              </button>
+            </div>
+
+            <ol class="text-xs text-slate-600 space-y-1.5 bg-slate-50 p-4 rounded-xl border border-slate-200/70 list-decimal list-inside leading-relaxed">
+              <li>구글 드라이브에서 새 <strong>Google 스프레드시트</strong>를 하나 만듭니다.</li>
+              <li>상단 메뉴에서 <strong>[확장 프로그램] → [Apps Script]</strong>를 클릭합니다.</li>
+              <li>기존 코드를 모두 지우고 아래 <strong>Code.gs 코드</strong>를 붙여넣은 뒤 저장(Ctrl+S)합니다.</li>
+              <li>우측 상단 <strong>[배포] → [새 배포]</strong> 클릭 → 유형 <strong>[웹 앱]</strong> 선택 → 액세스 권한을 <strong>[모든 사용자]</strong>로 설정 후 배포하면 나오는 <strong>웹 앱 URL</strong>을 위 입력칸에 붙여넣으세요.</li>
+            </ol>
+
+            <div class="relative">
+              <pre id="gas-code-block" class="text-[11px] leading-relaxed bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto max-h-72 font-mono">${escapeHtml(gasCode)}</pre>
+            </div>
+          </section>
+
+          <!-- 3. JSON 파일 직접 백업 및 초기화 -->
+          <section class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs">
+            <h3 class="text-sm sm:text-base font-bold text-slate-800 mb-1">JSON 파일 백업 / 복원 및 데이터 관리</h3>
+            <p class="text-xs text-slate-500 mb-4">오프라인 백업 파일로 내보내거나 기기 변경 시 불러올 수 있습니다.</p>
+
+            <div class="flex flex-wrap gap-2.5">
+              <button onclick="exportJsonFile()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">
+                💾 JSON 파일 내보내기 (백업)
+              </button>
+              <label class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer transition">
+                📂 JSON 파일 불러오기 (복원)
+                <input type="file" accept=".json" onchange="importJsonFile(event)" class="hidden" />
+              </label>
+              <button onclick="confirmResetData()" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition ml-auto">
+                샘플 데이터로 초기화
+              </button>
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    /* ============================================================================
+       6. 모달 다이얼로그 (수업 변경/보강, 기본시간표, 차시 일괄등록, 루틴, 마감일정)
+       ============================================================================ */
+    function openModal(htmlContent) {
+      const backdrop = document.getElementById('modal-backdrop');
+      const box = document.getElementById('modal-box');
+      box.innerHTML = htmlContent;
+      backdrop.classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-backdrop').classList.add('hidden');
+    }
+
+    document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-backdrop') closeModal();
+    });
+
+    // (A) 수업 칸 상세 / 보강·수업교체·결손 변경 모달
+    function openSlotEditModal(dateStr, period) {
+      const dt = new Date(dateStr + 'T00:00:00');
+      const day = dt.getDay();
+      const slotKey = `${day}-${period}`;
+      const logKey = `${dateStr}_${period}`;
+      const baseClassId = appState.baseTimetable[slotKey] || '';
+      const existingLog = appState.scheduleLogs[logKey] || {};
+
+      const currentStatus = existingLog.status || 'normal';
+      const currentClass = existingLog.overrideClassId !== undefined ? existingLog.overrideClassId : baseClassId;
+      const currentNote = existingLog.note || '';
+
+      openModal(`
+        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-bold text-slate-800">${dateStr} (${DAY_NAMES[day]}요일) ${period}교시 수업 설정</h3>
+            <p class="text-xs text-slate-500 mt-0.5">보강, 수업 교체, 행사로 인한 결손을 반영할 수 있습니다.</p>
+          </div>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500">✕</button>
+        </div>
+
+        <form onsubmit="saveSlotEdit(event, '${dateStr}', ${period}, ${day})" class="p-5 space-y-4 overflow-y-auto">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">수업 상태 선택</label>
+            <div class="grid grid-cols-2 gap-2">
+              ${[
+                { val: 'normal', label: '정상 수업' },
+                { val: 'makeup', label: '보강 추가' },
+                { val: 'swapped', label: '수업 교체 (학급 변경)' },
+                { val: 'cancelled', label: '행사/결손 (진도 유지)' }
+              ].map(opt => `
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 text-xs font-semibold">
+                  <input type="radio" name="slot-status" value="${opt.val}" ${currentStatus === opt.val ? 'checked' : ''} class="text-indigo-600" />
+                  <span>${opt.label}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">대상 학급 선택 (1학년 8반 · 3학년 9반)</label>
+            <select id="slot-class-select" class="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-800">
+              <option value="">-- 공강 / 수업 없음 --</option>
+              <optgroup label="1학년 (1~8반)">
+                ${ALL_CLASS_IDS.filter(id => id.startsWith('1-')).map(id => `
+                  <option value="${id}" ${currentClass === id ? 'selected' : ''}>${id}반 (현재 ${appState.classes[id].currentSession}차시 예정)</option>
+                `).join('')}
+              </optgroup>
+              <optgroup label="3학년 (1~9반)">
+                ${ALL_CLASS_IDS.filter(id => id.startsWith('3-')).map(id => `
+                  <option value="${id}" ${currentClass === id ? 'selected' : ''}>${id}반 (현재 ${appState.classes[id].currentSession}차시 예정)</option>
+                `).join('')}
+              </optgroup>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">변경 사유 / 메모 (선택)</label>
+            <input
+              type="text"
+              id="slot-note-input"
+              value="${escapeHtml(currentNote)}"
+              placeholder="예: 학교 안전교육 행사로 결손, 목요일 2교시와 교체"
+              class="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-800"
+            />
+          </div>
+
+          <label class="flex items-center gap-2 text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200/70 cursor-pointer">
+            <input type="checkbox" id="slot-update-base" class="rounded text-indigo-600" />
+            <span>이 학급 배치를 매주 반복되는 <strong>기본 시간표</strong>에도 영구 반영하기</span>
+          </label>
+
+          <div class="flex items-center justify-between gap-2 pt-2">
+            <button type="button" onclick="resetSlotToBase('${dateStr}', ${period})" class="px-3 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:bg-slate-100">
+              기본 시간표로 복원
+            </button>
+            <div class="flex gap-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">취소</button>
+              <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700">저장하기</button>
+            </div>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveSlotEdit(e, dateStr, period, day) {
+      e.preventDefault();
+      const status = document.querySelector('input[name="slot-status"]:checked').value;
+      const selectedClass = document.getElementById('slot-class-select').value;
+      const note = document.getElementById('slot-note-input').value.trim();
+      const updateBase = document.getElementById('slot-update-base').checked;
+
+      const slotKey = `${day}-${period}`;
+      const logKey = `${dateStr}_${period}`;
+
+      if (updateBase) {
+        appState.baseTimetable[slotKey] = selectedClass || null;
+      }
+
+      const baseClassId = appState.baseTimetable[slotKey] || '';
+      if (status === 'normal' && selectedClass === baseClassId && !note) {
+        delete appState.scheduleLogs[logKey];
+      } else {
+        appState.scheduleLogs[logKey] = {
+          status,
+          overrideClassId: selectedClass,
+          note,
+          completedSession: null
+        };
+      }
+
+      saveState();
+      closeModal();
+      renderApp();
+      showToast('시간표 변경 사항이 반영되었습니다.', 'success');
+    }
+
+    function resetSlotToBase(dateStr, period) {
+      delete appState.scheduleLogs[`${dateStr}_${period}`];
+      saveState();
+      closeModal();
+      renderApp();
+      showToast('해당 교시를 기본 시간표 상태로 복원했습니다.', 'info');
+    }
+
+    // (B) 매주 반복되는 기본 시간표 일괄 설정 모달
+    function openBaseTimetableModal() {
+      openModal(`
+        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-bold text-slate-800">매주 반복 기본 시간표 설정</h3>
+            <p class="text-xs text-slate-500 mt-0.5">월~금 1~7교시 기본 배정 학급을 한 번에 설정할 수 있습니다.</p>
+          </div>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500">✕</button>
+        </div>
+
+        <form onsubmit="saveBaseTimetable(event)" class="p-4 overflow-y-auto space-y-4">
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-50">
+                  <th class="p-2 border border-slate-200">교시</th>
+                  ${WEEKDAYS.map(d => `<th class="p-2 border border-slate-200">${DAY_NAMES[d]}</th>`).join('')}
+                </tr>
+              </thead>
+              <tbody>
+                ${PERIODS.map(p => `
+                  <tr>
+                    <td class="p-1.5 border border-slate-200 text-center font-bold bg-slate-50">${p}</td>
+                    ${WEEKDAYS.map(d => {
+                      const val = appState.baseTimetable[`${d}-${p}`] || '';
+                      return `
+                        <td class="p-1 border border-slate-200">
+                          <select name="base_${d}_${p}" class="w-full bg-white border border-slate-200 rounded-lg px-1.5 py-1.5 text-xs">
+                            <option value="">-</option>
+                            ${ALL_CLASS_IDS.map(id => `<option value="${id}" ${val === id ? 'selected' : ''}>${id}</option>`).join('')}
+                          </select>
+                        </td>
+                      `;
+                    }).join('')}
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">취소</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white">기본 시간표 저장</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveBaseTimetable(e) {
+      e.preventDefault();
+      const formData = new FormData(e.target);
+      for (const d of WEEKDAYS) {
+        for (const p of PERIODS) {
+          const v = formData.get(`base_${d}_${p}`);
+          appState.baseTimetable[`${d}-${p}`] = v || null;
+        }
+      }
+      saveState();
+      closeModal();
+      renderApp();
+      showToast('기본 주간 시간표가 저장되었습니다.', 'success');
+    }
+
+    // (C) 학년별 차시 여러 줄 일괄 붙여넣기 모달
+    function openBulkCurriculumModal() {
+      const isGrade1 = curriculumGrade === 'grade1';
+      openModal(`
+        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-bold text-slate-800">${isGrade1 ? '1학년' : '3학년'} 수업 차시 일괄 등록</h3>
+            <p class="text-xs text-slate-500 mt-0.5">엑셀이나 문서에서 복사한 수업 주제를 한 줄에 한 차시씩 붙여넣으세요.</p>
+          </div>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500">✕</button>
+        </div>
+
+        <form onsubmit="applyBulkCurriculum(event)" class="p-5 space-y-4 overflow-y-auto">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">수업 주제 목록 (줄바꿈으로 자동 구분)</label>
+            <textarea
+              id="bulk-curriculum-textarea"
+              rows="8"
+              required
+              placeholder="오리엔테이션 및 평가 안내&#10;자기 이해와 강점 찾기&#10;효과적인 의사소통 실습&#10;갈등 해결과 평화적 대화법"
+              class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-slate-800 focus:outline-none focus:border-indigo-400"
+            ></textarea>
+            <p class="text-[11px] text-slate-400 mt-1">※ 앞에 '1차시', '1.' 같은 번호가 붙어 있어도 자동으로 정리되어 1차시, 2차시... 순번이 매겨집니다.</p>
+          </div>
+
+          <div class="flex items-center gap-4 text-xs font-semibold text-slate-700">
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input type="radio" name="bulk-mode" value="replace" checked class="text-indigo-600" />
+              <span>전체 새로 덮어쓰기 (1차시부터)</span>
+            </label>
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input type="radio" name="bulk-mode" value="append" class="text-indigo-600" />
+              <span>기존 목록 뒤에 이어서 추가</span>
+            </label>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">취소</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white">일괄 등록하기</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function applyBulkCurriculum(e) {
+      e.preventDefault();
+      const rawText = document.getElementById('bulk-curriculum-textarea').value;
+      const mode = document.querySelector('input[name="bulk-mode"]:checked').value;
+
+      const lines = rawText
+        .split(/\r?\n/)
+        .map(line => line.trim())
+        .filter(Boolean)
+        .map(line => line.replace(/^(\d+\s*차시[\s:.-]*|\d+[\.\)]\s*)/, '').trim())
+        .filter(Boolean);
+
+      if (lines.length === 0) {
+        showToast('등록할 수업 주제를 한 줄 이상 입력해 주세요.', 'error');
+        return;
+      }
+
+      if (mode === 'replace') {
+        appState.curriculum[curriculumGrade] = lines.map((title, i) => ({
+          session: i + 1,
+          title
+        }));
+      } else {
+        const existing = appState.curriculum[curriculumGrade] || [];
+        const startNum = existing.length + 1;
+        const appended = lines.map((title, i) => ({
+          session: startNum + i,
+          title
+        }));
+        appState.curriculum[curriculumGrade] = [...existing, ...appended];
+      }
+
+      saveState();
+      closeModal();
+      renderApp();
+      showToast(`${lines.length}개 차시가 일괄 등록되었습니다.`, 'success');
+    }
+
+    // (D) 요일별 반복 루틴 등록/삭제 모달
+    function openRoutineModal(defaultCategory = 'school') {
+      const renderList = () => appState.routines.map(rt => `
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                rt.category === 'school' ? 'bg-indigo-100 text-indigo-700' : 'bg-teal-100 text-teal-700'
+              }">${rt.category === 'school' ? '학교 업무' : '개인 일상'}</span>
+              <span class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(rt.title)}</span>
+            </div>
+            <div class="text-[11px] text-slate-400 mt-0.5">
+              반복: ${rt.days.length === 7 ? '매일' : rt.days.map(d => DAY_NAMES[d]).join('·')}
+            </div>
+          </div>
+          <button onclick="deleteRoutine('${rt.id}')" class="text-xs text-rose-500 hover:bg-rose-50 px-2 py-1 rounded-lg shrink-0">삭제</button>
+        </div>
+      `).join('');
+
+      openModal(`
+        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-bold text-slate-800">요일별 반복 루틴 등록 · 관리</h3>
+            <p class="text-xs text-slate-500 mt-0.5">매일 또는 특정 요일(예: 월·수·금)만 반복되도록 설정할 수 있습니다.</p>
+          </div>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500">✕</button>
+        </div>
+
+        <div class="p-5 space-y-5 overflow-y-auto">
+          <form onsubmit="addNewRoutine(event)" class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
+            <div class="grid grid-cols-2 gap-2">
+              <label class="flex items-center justify-center gap-1.5 p-2 rounded-xl bg-white border border-slate-200 text-xs font-bold cursor-pointer">
+                <input type="radio" name="rt-category" value="school" ${defaultCategory === 'school' ? 'checked' : ''} />
+                <span>🏫 학교 업무</span>
+              </label>
+              <label class="flex items-center justify-center gap-1.5 p-2 rounded-xl bg-white border border-slate-200 text-xs font-bold cursor-pointer">
+                <input type="radio" name="rt-category" value="personal" ${defaultCategory === 'personal' ? 'checked' : ''} />
+                <span>🌿 개인 일상</span>
+              </label>
+            </div>
+
+            <input
+              type="text"
+              id="rt-title-input"
+              required
+              placeholder="루틴 내용 입력 (예: 화·목 퇴근 후 수영, 수요일 학습지 제작)"
+              class="w-full text-xs sm:text-sm bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-800"
+            />
+
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-bold text-slate-600">반복 요일 선택</span>
+                <button type="button" onclick="selectAllRoutineDays()" class="text-[11px] font-semibold text-indigo-600 hover:underline">매일 전체 선택</button>
+              </div>
+              <div class="grid grid-cols-7 gap-1.5">
+                ${[1, 2, 3, 4, 5, 6, 0].map(d => `
+                  <label class="cursor-pointer">
+                    <input type="checkbox" name="rt-day" value="${d}" ${d >= 1 && d <= 5 ? 'checked' : ''} class="peer hidden" />
+                    <span class="block text-center py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-500 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 transition">
+                      ${DAY_NAMES[d]}
+                    </span>
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+              + 새 루틴 추가하기
+            </button>
+          </form>
+
+          <div>
+            <h4 class="text-xs font-bold text-slate-600 mb-2">등록된 전체 루틴 (${appState.routines.length}개)</h4>
+            <div class="space-y-2 max-h-52 overflow-y-auto">
+              ${renderList()}
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    function selectAllRoutineDays() {
+      document.querySelectorAll('input[name="rt-day"]').forEach(cb => { cb.checked = true; });
+    }
+
+    function addNewRoutine(e) {
+      e.preventDefault();
+      const category = document.querySelector('input[name="rt-category"]:checked').value;
+      const title = document.getElementById('rt-title-input').value.trim();
+      const days = Array.from(document.querySelectorAll('input[name="rt-day"]:checked')).map(cb => Number(cb.value));
+
+      if (!title) return;
+      if (days.length === 0) {
+        showToast('최소 1개 이상의 요일을 선택해 주세요.', 'error');
+        return;
+      }
+
+      appState.routines.push({
+        id: 'rt-' + Date.now(),
+        title,
+        category,
+        days
+      });
+      saveState();
+      openRoutineModal(category);
+      renderApp();
+      showToast('새 루틴이 등록되었습니다.', 'success');
+    }
+
+    function deleteRoutine(id) {
+      appState.routines = appState.routines.filter(r => r.id !== id);
+      saveState();
+      openRoutineModal();
+      renderApp();
+      showToast('루틴이 삭제되었습니다.', 'info');
+    }
+
+    // (E) D-7 마감 일정 관리 모달
+    function openDeadlineModal() {
+      const todayStr = getLocalDateStr();
+      const sorted = [...appState.deadlines].sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+
+      openModal(`
+        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-bold text-slate-800">마감 일정 관리 (D-7 자동 상단 강조)</h3>
+            <p class="text-xs text-slate-500 mt-0.5">마감일이 7일 이내로 다가오면 오늘 대시보드 상단에 자동 표시됩니다.</p>
+          </div>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500">✕</button>
+        </div>
+
+        <div class="p-5 space-y-5 overflow-y-auto">
+          <form onsubmit="addNewDeadline(event)" class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
+            <input
+              type="text"
+              id="dl-title-input"
+              required
+              placeholder="마감 일정명 (예: 생기부 교과세특 마감, 연수 이수증 제출)"
+              class="w-full text-xs sm:text-sm bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-800"
+            />
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">마감일</label>
+                <input type="date" id="dl-date-input" value="${addDays(todayStr, 3)}" required class="w-full text-xs bg-white border border-slate-200 rounded-xl px-3 py-2" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">분류</label>
+                <select id="dl-cat-input" class="w-full text-xs bg-white border border-slate-200 rounded-xl px-3 py-2">
+                  <option value="학교 업무">학교 업무</option>
+                  <option value="개인 일정">개인 일정</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">
+              + 마감 일정 추가
+            </button>
+          </form>
+
+          <div class="space-y-2 max-h-56 overflow-y-auto">
+            ${sorted.length === 0 ? '<p class="text-xs text-slate-400 text-center py-4">등록된 일정이 없습니다.</p>' : sorted.map(dl => `
+              <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${dl.completed ? 'bg-slate-50 opacity-60' : 'bg-white'} border-slate-200">
+                <button onclick="toggleDeadlineComplete('${dl.id}', true)" class="flex items-center gap-2.5 text-left min-w-0 flex-1">
+                  <span class="w-4 h-4 rounded border flex items-center justify-center shrink-0 ${dl.completed ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300'}">✓</span>
+                  <div class="min-w-0">
+                    <div class="text-xs font-semibold text-slate-800 truncate ${dl.completed ? 'line-through' : ''}">${escapeHtml(dl.title)}</div>
+                    <div class="text-[11px] text-slate-400">${dl.dueDate} · ${dl.category}</div>
+                  </div>
+                </button>
+                <button onclick="deleteDeadline('${dl.id}')" class="text-xs text-rose-500 px-2 py-1 hover:bg-rose-50 rounded-lg">삭제</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `);
+    }
+
+    function addNewDeadline(e) {
+      e.preventDefault();
+      const title = document.getElementById('dl-title-input').value.trim();
+      const dueDate = document.getElementById('dl-date-input').value;
+      const category = document.getElementById('dl-cat-input').value;
+      if (!title || !dueDate) return;
+
+      appState.deadlines.push({
+        id: 'dl-' + Date.now(),
+        title,
+        dueDate,
+        category,
+        completed: false
+      });
+      saveState();
+      openDeadlineModal();
+      renderApp();
+      showToast('마감 일정이 추가되었습니다.', 'success');
+    }
+
+    function toggleDeadlineComplete(id, reopenModal = false) {
+      const target = appState.deadlines.find(d => d.id === id);
+      if (target) {
+        target.completed = !target.completed;
+        saveState();
+        if (reopenModal) openDeadlineModal();
+        renderApp();
+        if (target.completed) showToast('일정을 완료 처리했습니다.', 'success');
+      }
+    }
+
+    function deleteDeadline(id) {
+      appState.deadlines = appState.deadlines.filter(d => d.id !== id);
+      saveState();
+      openDeadlineModal();
+      renderApp();
+    }
+
+    // (F) 모닝 브리핑 다짐 수정 모달
+    function openMottoEditModal() {
+      openModal(`
+        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="text-base font-bold text-slate-800">모닝 브리핑 문구 수정</h3>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500">✕</button>
+        </div>
+        <form onsubmit="saveMotto(event)" class="p-5 space-y-4">
+          <textarea id="motto-textarea" rows="3" required class="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl p-3">${escapeHtml(appState.morningBriefing.motto)}</textarea>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">취소</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white">저장</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveMotto(e) {
+      e.preventDefault();
+      appState.morningBriefing.motto = document.getElementById('motto-textarea').value.trim();
+      saveState();
+      closeModal();
+      renderApp();
+      showToast('모닝 브리핑 문구가 업데이트되었습니다.', 'success');
+    }
+
+    // (G) 주간 회고 질문 편집 모달
+    function openReviewQuestionsModal() {
+      openModal(`
+        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-bold text-slate-800">주간 회고 질문 목록 편집</h3>
+            <p class="text-xs text-slate-500 mt-0.5">일요일 저녁마다 나에게 던질 질문을 자유롭게 수정·추가하세요.</p>
+          </div>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500">✕</button>
+        </div>
+        <form onsubmit="saveReviewQuestions(event)" class="p-5 space-y-3 overflow-y-auto">
+          <div id="review-q-editor-list" class="space-y-2">
+            ${appState.reviewQuestions.map((q, idx) => `
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-indigo-600 w-6">Q${idx + 1}</span>
+                <input type="text" name="rq-item" value="${escapeHtml(q)}" required class="flex-1 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+                <button type="button" onclick="this.parentElement.remove()" class="text-rose-500 px-2 py-1 text-xs">✕</button>
+              </div>
+            `).join('')}
+          </div>
+          <button type="button" onclick="appendReviewQuestionInput()" class="text-xs font-bold text-indigo-600 hover:underline">+ 질문 항목 추가</button>
+          <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">취소</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white">질문 저장</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function appendReviewQuestionInput() {
+      const wrap = document.getElementById('review-q-editor-list');
+      const div = document.createElement('div');
+      div.className = 'flex items-center gap-2';
+      div.innerHTML = `
+        <span class="text-xs font-bold text-indigo-600 w-6">Q+</span>
+        <input type="text" name="rq-item" placeholder="새 회고 질문을 입력하세요" required class="flex-1 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+        <button type="button" onclick="this.parentElement.remove()" class="text-rose-500 px-2 py-1 text-xs">✕</button>
+      `;
+      wrap.appendChild(div);
+    }
+
+    function saveReviewQuestions(e) {
+      e.preventDefault();
+      const inputs = Array.from(document.querySelectorAll('input[name="rq-item"]'));
+      const updated = inputs.map(inp => inp.value.trim()).filter(Boolean);
+      if (updated.length === 0) {
+        showToast('최소 1개 이상의 질문이 필요합니다.', 'error');
+        return;
+      }
+      appState.reviewQuestions = updated;
+      saveState();
+      closeModal();
+      renderApp();
+      showToast('회고 질문 목록이 저장되었습니다.', 'success');
+    }
+
+    /* ============================================================================
+       7. 일반 인터랙션 핸들러 (루틴 체크, 학급 진도/메모, 차시 편집, 주간회고 저장)
+       ============================================================================ */
+    function changeWeek(delta) {
+      weekOffset += delta;
+      renderApp();
+    }
+
+    function resetWeek() {
+      weekOffset = 0;
+      renderApp();
+    }
+
+    function selectMobileDay(day) {
+      mobileSelectedDay = day;
+      mobileShowFullGrid = false;
+      renderApp();
+    }
+
+    function toggleMobileGridMode() {
+      mobileShowFullGrid = !mobileShowFullGrid;
+      renderApp();
+    }
+
+    function updateDailyBriefingNote(val) {
+      const todayStr = getLocalDateStr();
+      appState.morningBriefing.dailyNotes[todayStr] = val;
+      saveState();
+      showToast('오늘의 핵심 메모가 저장되었습니다.', 'success');
+    }
+
+    function toggleRoutineComplete(routineId) {
+      const todayStr = getLocalDateStr();
+      const list = appState.routineLogs[todayStr] || [];
+      if (list.includes(routineId)) {
+        appState.routineLogs[todayStr] = list.filter(id => id !== routineId);
+      } else {
+        appState.routineLogs[todayStr] = [...list, routineId];
+      }
+      saveState();
+      renderApp();
+    }
+
+    function setClassFilter(grade) {
+      classFilterGrade = grade;
+      renderApp();
+    }
+
+    function adjustClassSession(classId, delta) {
+      const cls = appState.classes[classId];
+      if (!cls) return;
+      cls.currentSession = Math.max(1, cls.currentSession + delta);
+      saveState();
+      renderApp();
+    }
+
+    function updateClassMemo(classId, memo) {
+      if (!appState.classes[classId]) return;
+      appState.classes[classId].memo = memo;
+      saveState();
+      showToast(`${classId}반 메모가 저장되었습니다.`, 'success');
+    }
+
+    function setCurriculumGrade(gradeKey) {
+      curriculumGrade = gradeKey;
+      renderApp();
+    }
+
+    function updateSessionTitle(idx, newTitle) {
+      const list = appState.curriculum[curriculumGrade];
+      if (list && list[idx]) {
+        list[idx].title = newTitle.trim() || `${list[idx].session}차시 수업`;
+        saveState();
+        showToast('차시 주제가 수정되었습니다.', 'success');
+      }
+    }
+
+    function addSingleSession() {
+      const list = appState.curriculum[curriculumGrade];
+      const nextNum = list.length + 1;
+      list.push({ session: nextNum, title: `새 수업 주제 (${nextNum}차시)` });
+      saveState();
+      renderApp();
+    }
+
+    function moveSession(idx, dir) {
+      const list = appState.curriculum[curriculumGrade];
+      const targetIdx = idx + dir;
+      if (targetIdx < 0 || targetIdx >= list.length) return;
+      const temp = list[idx].title;
+      list[idx].title = list[targetIdx].title;
+      list[targetIdx].title = temp;
+      saveState();
+      renderApp();
+    }
+
+    function deleteSession(idx) {
+      const list = appState.curriculum[curriculumGrade];
+      list.splice(idx, 1);
+      // 차시 번호 1부터 재정렬
+      list.forEach((item, i) => { item.session = i + 1; });
+      saveState();
+      renderApp();
+      showToast('차시가 삭제되고 순번이 재정렬되었습니다.', 'info');
+    }
+
+    function getDefaultWeekLabel() {
+      const now = new Date();
+      const month = now.getMonth() + 1;
+      const weekNum = Math.ceil(now.getDate() / 7);
+      return `${now.getFullYear()}년 ${month}월 ${weekNum}주차 주간 회고`;
+    }
+
+    function submitWeeklyReview(e) {
+      e.preventDefault();
+      const weekLabel = document.getElementById('review-week-label').value.trim();
+      const entries = appState.reviewQuestions.map((q, idx) => ({
+        question: q,
+        answer: (document.getElementById(`review-answer-${idx}`)?.value || '').trim()
+      }));
+
+      if (entries.every(ent => !ent.answer)) {
+        showToast('최소 한 가지 이상의 질문에 답변을 작성해 주세요.', 'error');
+        return;
+      }
+
+      appState.reviews.unshift({
+        id: 'rev-' + Date.now(),
+        weekLabel,
+        date: getLocalDateStr(),
+        entries
+      });
+
+      saveState();
+      renderApp();
+      showToast('이번 주 회고가 소중히 기록되었습니다.', 'success');
+    }
+
+    function deleteReview(id) {
+      showConfirmModal('회고 기록 삭제', '선택한 주간 회고 기록을 삭제하시겠습니까?', () => {
+        appState.reviews = appState.reviews.filter(r => r.id !== id);
+        saveState();
+        renderApp();
+        showToast('회고 기록이 삭제되었습니다.', 'info');
+      });
+    }
+
+    /* ============================================================================
+       8. 구글 스프레드시트 연동 (Google Apps Script Web App URL) & JSON 백업
+       ============================================================================ */
+    function saveGasUrl() {
+      const val = document.getElementById('gas-url-input').value.trim();
+      appState.settings.gasWebAppUrl = val;
+      saveState();
+      renderApp();
+      showToast(val ? '구글 스프레드시트 웹 앱 URL이 저장되었습니다.' : '연동 URL이 해제되었습니다.', 'success');
+    }
+
+    function quickSyncAction() {
+      if (!appState.settings.gasWebAppUrl) {
+        switchTab('settings');
+        showToast('먼저 구글 스프레드시트 웹 앱 URL을 등록해 주세요.', 'info');
+        return;
+      }
+      pushToGoogleSheets();
+    }
+
+    async function pushToGoogleSheets() {
+      const url = appState.settings.gasWebAppUrl;
+      if (!url) {
+        showToast('구글 스프레드시트 웹 앱 URL을 먼저 입력해 주세요.', 'error');
+        return;
+      }
+
+      showToast('스프레드시트로 데이터를 전송하는 중...', 'info');
+      try {
+        const payload = {
+          action: 'save',
+          updatedAt: new Date().toLocaleString('ko-KR'),
+          state: appState
+        };
+
+        // Google Apps Script CORS 우회를 위해 text/plain 사용
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await res.json();
+        if (result.status === 'ok') {
+          appState.settings.lastSyncedAt = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+          saveState();
+          renderApp();
+          showToast('✅ 구글 스프레드시트에 성공적으로 저장되었습니다!', 'success');
+        } else {
+          throw new Error(result.message || '응답 오류');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('시트 저장 중 오류가 발생했습니다. 웹 앱 URL과 배포 권한(모든 사용자)을 확인해 주세요.', 'error');
+      }
+    }
+
+    async function pullFromGoogleSheets() {
+      const url = appState.settings.gasWebAppUrl;
+      if (!url) {
+        showToast('구글 스프레드시트 웹 앱 URL을 먼저 입력해 주세요.', 'error');
+        return;
+      }
+
+      showToast('스프레드시트에서 최신 데이터를 불러오는 중...', 'info');
+      try {
+        const fetchUrl = `${url}${url.includes('?') ? '&' : '?'}action=load&t=${Date.now()}`;
+        const res = await fetch(fetchUrl);
+        const result = await res.json();
+
+        if (result.status === 'ok' && result.state) {
+          const currentUrl = appState.settings.gasWebAppUrl;
+          appState = {
+            ...createInitialState(),
+            ...result.state,
+            settings: {
+              ...result.state.settings,
+              gasWebAppUrl: currentUrl,
+              lastSyncedAt: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
+            }
+          };
+          saveState();
+          renderApp();
+          showToast('📥 스프레드시트의 최신 데이터를 성공적으로 불러왔습니다!', 'success');
+        } else {
+          showToast('스프레드시트에 아직 저장된 데이터가 없습니다. 먼저 [내보내기]를 실행해 주세요.', 'info');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('데이터를 불러오지 못했습니다. 웹 앱 URL을 다시 확인해 주세요.', 'error');
+      }
+    }
+
+    function copyGasScript() {
+      const code = getGoogleAppsScriptCode();
+      const textarea = document.createElement('textarea');
+      textarea.value = code;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Code.gs 전체 코드가 클립보드에 복사되었습니다!', 'success');
+      } catch (e) {
+        showToast('복사에 실패했습니다. 코드 영역을 직접 선택해 복사해 주세요.', 'error');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function exportJsonFile() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `교사_루틴_진도백업_${getLocalDateStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSON 백업 파일이 다운로드되었습니다.', 'success');
+    }
+
+    function importJsonFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!imported.classes || !imported.curriculum) {
+            throw new Error('올바른 백업 파일 형식이 아닙니다.');
+          }
+          appState = { ...createInitialState(), ...imported };
+          saveState();
+          renderApp();
+          showToast('백업 파일에서 데이터를 성공적으로 복원했습니다.', 'success');
+        } catch (err) {
+          showToast('파일을 읽는 중 오류가 발생했습니다.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function confirmResetData() {
+      showConfirmModal(
+        '샘플 데이터로 초기화',
+        '현재 브라우저에 저장된 모든 진도·루틴·회고 데이터가 초기 샘플 상태로 재설정됩니다. 계속하시겠습니까?',
+        () => {
+          const savedUrl = appState.settings.gasWebAppUrl;
+          appState = createInitialState();
+          appState.settings.gasWebAppUrl = savedUrl;
+          saveState();
+          renderApp();
+          showToast('초기 샘플 데이터로 재설정되었습니다.', 'info');
+        }
+      );
+    }
+
+    function getGoogleAppsScriptCode() {
+      return `/**
+ * 교사 맞춤형 주간 수업 진도·업무·일상 루틴 관리 앱 연동 스크립트 (Code.gs)
+ * - API 키나 별도 토큰 없이 웹 앱 URL만으로 스마트폰 <-> 데스크탑 간 데이터를 동기화합니다.
+ * - 시트1(AppSyncData): 앱 전체 상태 JSON 저장
+ * - 시트2(학급별_진도현황): 1학년 8개 반 / 3학년 9개 반 진도 현황표 자동 정리
+ * - 시트3(주간회고_기록): 일요일 주간 회고 아카이브 자동 정리
+ */
+
+function doGet(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var syncSheet = getOrCreateSheet(ss, 'AppSyncData');
+  var rawJson = syncSheet.getRange('A2').getValue();
+
+  var output = {
+    status: 'ok',
+    updatedAt: syncSheet.getRange('B2').getValue() || null,
+    state: rawJson ? JSON.parse(rawJson) : null
+  };
+
+  return ContentService
+    .createTextOutput(JSON.stringify(output))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  try {
+    var payload = JSON.parse(e.postData.contents);
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    // 1. 전체 JSON 동기화 데이터 저장
+    var syncSheet = getOrCreateSheet(ss, 'AppSyncData');
+    syncSheet.getRange('A1:B1').setValues([['JSON_DATA', 'LAST_UPDATED']]);
+    syncSheet.getRange('A2').setValue(JSON.stringify(payload.state));
+    syncSheet.getRange('B2').setValue(payload.updatedAt || new Date().toLocaleString('ko-KR'));
+
+    // 2. 시트에서도 편하게 볼 수 있도록 '학급별_진도현황' 표 자동 업데이트
+    if (payload.state && payload.state.classes) {
+      updateClassProgressSheet(ss, payload.state);
+    }
+
+    // 3. '주간회고_기록' 표 자동 업데이트
+    if (payload.state && payload.state.reviews) {
+      updateReviewSheet(ss, payload.state.reviews);
+    }
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: 'ok' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: 'error', message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function getOrCreateSheet(ss, name) {
+  var sheet = ss.getSheetByName(name);
+  if (!sheet) {
+    sheet = ss.insertSheet(name);
+  }
+  return sheet;
+}
+
+function updateClassProgressSheet(ss, state) {
+  var sheet = getOrCreateSheet(ss, '학급별_진도현황');
+  sheet.clear();
+  var rows = [['학년', '학급', '현재 예정 차시', '수업 주제', '반별 참고 메모']];
+  var classIds = Object.keys(state.classes).sort();
+
+  classIds.forEach(function(id) {
+    var cls = state.classes[id];
+    var gradeKey = cls.grade === 1 ? 'grade1' : 'grade3';
+    var currList = (state.curriculum && state.curriculum[gradeKey]) || [];
+    var found = currList.filter(function(item) { return Number(item.session) === Number(cls.currentSession); })[0];
+    var topic = found ? found.title : '주제 미등록';
+    rows.push([cls.grade + '학년', id + '반', cls.currentSession + '차시', topic, cls.memo || '']);
+  });
+
+  sheet.getRange(1, 1, rows.length, 5).setValues(rows);
+  sheet.getRange('A1:E1').setFontWeight('bold').setBackground('#EEF2FF');
+}
+
+function updateReviewSheet(ss, reviews) {
+  var sheet = getOrCreateSheet(ss, '주간회고_기록');
+  sheet.clear();
+  var rows = [['주차 제목', '작성일', '질문', '회고 내용']];
+  reviews.forEach(function(rev) {
+    (rev.entries || []).forEach(function(ent) {
+      rows.push([rev.weekLabel, rev.date, ent.question, ent.answer]);
+    });
+  });
+  sheet.getRange(1, 1, rows.length, 4).setValues(rows);
+  sheet.getRange('A1:D1').setFontWeight('bold').setBackground('#FEF3C7');
+}`;
+    }
+
+    /* ============================================================================
+       9. 유틸리티: 토스트 메시지, 커스텀 확인 모달, XSS 방지 이스케이프
+       ============================================================================ */
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-slate-800 text-white border-emerald-500/40',
+        error: 'bg-rose-600 text-white border-rose-400',
+        info: 'bg-slate-800 text-white border-slate-700'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs font-medium leading-snug animate-fade-in ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 3200);
+    }
+
+    function showConfirmModal(title, message, onConfirm) {
+      openModal(`
+        <div class="p-5">
+          <h3 class="text-base font-bold text-slate-800">${escapeHtml(title)}</h3>
+          <p class="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">${escapeHtml(message)}</p>
+          <div class="flex justify-end gap-2 mt-5">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">취소</button>
+            <button type="button" id="confirm-modal-ok-btn" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-700">확인</button>
+          </div>
+        </div>
+      `);
+      document.getElementById('confirm-modal-ok-btn').onclick = () => {
+        closeModal();
+        onConfirm();
+      };
+    }
+
+    // 앱 초기 실행
+    window.addEventListener('DOMContentLoaded', () => {
+      renderApp();
+    });
+  </script>
+</body>
+</html>
